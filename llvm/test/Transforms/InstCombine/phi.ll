@@ -1692,7 +1692,7 @@ define i1 @phi_knownnonzero_samesign_eq(i1 %c, i1 %d, i32 %x, i32 %y) {
 ; CHECK-NEXT:    br label [[JOIN]]
 ; CHECK:       join:
 ; CHECK-NEXT:    [[P:%.*]] = phi i32 [ -1, [[ENTRY:%.*]] ], [ [[Y:%.*]], [[ELSE]] ], [ -1, [[LAST]] ]
-; CHECK-NEXT:    [[CMP:%.*]] = icmp samesign eq i32 [[P]], 0
+; CHECK-NEXT:    [[CMP:%.*]] = icmp eq i32 [[P]], 0
 ; CHECK-NEXT:    ret i1 [[CMP]]
 ;
 entry:
@@ -1722,7 +1722,7 @@ define i1 @phi_knownnonzero_samesign_ne_or(i1 %c, i1 %d, i32 %x, i32 %y, i32 %z)
 ; CHECK:       join:
 ; CHECK-NEXT:    [[P:%.*]] = phi i32 [ -1, [[ENTRY:%.*]] ], [ [[Y:%.*]], [[ELSE]] ], [ -1, [[LAST]] ]
 ; CHECK-NEXT:    [[Q:%.*]] = or i32 [[P]], [[Z:%.*]]
-; CHECK-NEXT:    [[CMP:%.*]] = icmp samesign ne i32 [[Q]], 0
+; CHECK-NEXT:    [[CMP:%.*]] = icmp ne i32 [[Q]], 0
 ; CHECK-NEXT:    ret i1 [[CMP]]
 ;
 entry:
@@ -1783,9 +1783,9 @@ define i1 @phi_knownnonzero_samesign_multiuse(i1 %c, i1 %d, i32 %x, i32 %y, i32 
 ; CHECK-NEXT:    br label [[JOIN]]
 ; CHECK:       join:
 ; CHECK-NEXT:    [[P:%.*]] = phi i32 [ -1, [[ENTRY:%.*]] ], [ [[Y:%.*]], [[ELSE]] ], [ -1, [[LAST]] ]
-; CHECK-NEXT:    [[EQ:%.*]] = icmp samesign eq i32 [[P]], 0
+; CHECK-NEXT:    [[EQ:%.*]] = icmp eq i32 [[P]], 0
 ; CHECK-NEXT:    [[Q:%.*]] = or i32 [[Z:%.*]], [[P]]
-; CHECK-NEXT:    [[CMP:%.*]] = icmp samesign ne i32 [[Q]], 0
+; CHECK-NEXT:    [[CMP:%.*]] = icmp ne i32 [[Q]], 0
 ; CHECK-NEXT:    [[R:%.*]] = select i1 [[D]], i1 [[EQ]], i1 [[CMP]]
 ; CHECK-NEXT:    ret i1 [[R]]
 ;
