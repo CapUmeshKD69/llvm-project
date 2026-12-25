@@ -1682,6 +1682,132 @@ if.end:
   ret i1  %cmp1
 }
 
+define i1 @phi_knownnonzero_samesign_eq(i1 %c, i1 %d, i32 %x, i32 %y) {
+; CHECK-LABEL: @phi_knownnonzero_samesign_eq(
+; CHECK-NEXT:  entry:
+; CHECK-NEXT:    br i1 [[C:%.*]], label [[JOIN:%.*]], label [[ELSE:%.*]]
+; CHECK:       else:
+; CHECK-NEXT:    br i1 [[D:%.*]], label [[JOIN]], label [[LAST:%.*]]
+; CHECK:       last:
+; CHECK-NEXT:    br label [[JOIN]]
+; CHECK:       join:
+; CHECK-NEXT:    [[P:%.*]] = phi i32 [ -1, [[ENTRY:%.*]] ], [ [[Y:%.*]], [[ELSE]] ], [ -1, [[LAST]] ]
+; CHECK-NEXT:    [[CMP:%.*]] = icmp samesign eq i32 [[P]], 0
+; CHECK-NEXT:    ret i1 [[CMP]]
+;
+entry:
+  %nz = or i32 %x, 1
+  br i1 %c, label %join, label %else
+
+else:
+  br i1 %d, label %join, label %last
+
+last:
+  br label %join
+
+join:
+  %p = phi i32 [ %nz, %entry ], [ %y, %else ], [ -1, %last ]
+  %cmp = icmp samesign eq i32 %p, 0
+  ret i1 %cmp
+}
+
+define i1 @phi_knownnonzero_samesign_ne_or(i1 %c, i1 %d, i32 %x, i32 %y, i32 %z) {
+; CHECK-LABEL: @phi_knownnonzero_samesign_ne_or(
+; CHECK-NEXT:  entry:
+; CHECK-NEXT:    br i1 [[C:%.*]], label [[JOIN:%.*]], label [[ELSE:%.*]]
+; CHECK:       else:
+; CHECK-NEXT:    br i1 [[D:%.*]], label [[JOIN]], label [[LAST:%.*]]
+; CHECK:       last:
+; CHECK-NEXT:    br label [[JOIN]]
+; CHECK:       join:
+; CHECK-NEXT:    [[P:%.*]] = phi i32 [ -1, [[ENTRY:%.*]] ], [ [[Y:%.*]], [[ELSE]] ], [ -1, [[LAST]] ]
+; CHECK-NEXT:    [[Q:%.*]] = or i32 [[P]], [[Z:%.*]]
+; CHECK-NEXT:    [[CMP:%.*]] = icmp samesign ne i32 [[Q]], 0
+; CHECK-NEXT:    ret i1 [[CMP]]
+;
+entry:
+  %nz = or i32 %x, 1
+  br i1 %c, label %join, label %else
+
+else:
+  br i1 %d, label %join, label %last
+
+last:
+  br label %join
+
+join:
+  %p = phi i32 [ %nz, %entry ], [ %y, %else ], [ -1, %last ]
+  %q = or disjoint i32 %p, %z
+  %cmp = icmp samesign ne i32 %q, 0
+  ret i1 %cmp
+}
+
+define i1 @phi_knownnonzero_samesign_ne_or_positive(i1 %c, i1 %d, i32 %x, i32 %y, i32 %z) {
+; CHECK-LABEL: @phi_knownnonzero_samesign_ne_or_positive(
+; CHECK-NEXT:  entry:
+; CHECK-NEXT:    br i1 [[C:%.*]], label [[JOIN:%.*]], label [[ELSE:%.*]]
+; CHECK:       else:
+; CHECK-NEXT:    br i1 [[D:%.*]], label [[JOIN]], label [[LAST:%.*]]
+; CHECK:       last:
+; CHECK-NEXT:    br label [[JOIN]]
+; CHECK:       join:
+; CHECK-NEXT:    [[P:%.*]] = phi i32 [ 2, [[ENTRY:%.*]] ], [ [[Y:%.*]], [[ELSE]] ], [ 2, [[LAST]] ]
+; CHECK-NEXT:    [[Q:%.*]] = or i32 [[P]], [[Z:%.*]]
+; CHECK-NEXT:    [[CMP:%.*]] = icmp samesign ne i32 [[Q]], 0
+; CHECK-NEXT:    ret i1 [[CMP]]
+;
+entry:
+  %nz = or i32 %x, 1
+  br i1 %c, label %join, label %else
+
+else:
+  br i1 %d, label %join, label %last
+
+last:
+  br label %join
+
+join:
+  %p = phi i32 [ %nz, %entry ], [ %y, %else ], [ 2, %last ]
+  %q = or disjoint i32 %p, %z
+  %cmp = icmp samesign ne i32 %q, 0
+  ret i1 %cmp
+}
+
+define i1 @phi_knownnonzero_samesign_multiuse(i1 %c, i1 %d, i32 %x, i32 %y, i32 %z) {
+; CHECK-LABEL: @phi_knownnonzero_samesign_multiuse(
+; CHECK-NEXT:  entry:
+; CHECK-NEXT:    br i1 [[C:%.*]], label [[JOIN:%.*]], label [[ELSE:%.*]]
+; CHECK:       else:
+; CHECK-NEXT:    br i1 [[D:%.*]], label [[JOIN]], label [[LAST:%.*]]
+; CHECK:       last:
+; CHECK-NEXT:    br label [[JOIN]]
+; CHECK:       join:
+; CHECK-NEXT:    [[P:%.*]] = phi i32 [ -1, [[ENTRY:%.*]] ], [ [[Y:%.*]], [[ELSE]] ], [ -1, [[LAST]] ]
+; CHECK-NEXT:    [[EQ:%.*]] = icmp samesign eq i32 [[P]], 0
+; CHECK-NEXT:    [[Q:%.*]] = or i32 [[Z:%.*]], [[P]]
+; CHECK-NEXT:    [[CMP:%.*]] = icmp samesign ne i32 [[Q]], 0
+; CHECK-NEXT:    [[R:%.*]] = select i1 [[D]], i1 [[EQ]], i1 [[CMP]]
+; CHECK-NEXT:    ret i1 [[R]]
+;
+entry:
+  %nz = or i32 %x, 1
+  br i1 %c, label %join, label %else
+
+else:
+  br i1 %d, label %join, label %last
+
+last:
+  br label %join
+
+join:
+  %p = phi i32 [ %nz, %entry ], [ %y, %else ], [ -1, %last ]
+  %eq = icmp samesign eq i32 %p, 0
+  %q = or disjoint i32 %z, %p
+  %cmp = icmp samesign ne i32 %q, 0
+  %r = select i1 %d, i1 %eq, i1 %cmp
+  ret i1 %r
+}
+
 define i1 @phi_knownnonzero_ne_oricmp(i32 %n, i32 %s, ptr %P, i32 %val) {
 ; CHECK-LABEL: @phi_knownnonzero_ne_oricmp(
 ; CHECK-NEXT:  entry:
